@@ -1,0 +1,144 @@
+{
+  "timestamp": "2026-04-25T03:45:59.344679+00:00",
+  "solution": {
+    "name": "QuoteAutomation",
+    "id": "a73e4920-b33f-f111-bec6-6045bd008463",
+    "friendlyName": "見積業務自動化システム"
+  },
+  "dryRun": true,
+  "summary": {
+    "total": 18,
+    "added": 0,
+    "already": 18,
+    "planned": 0,
+    "failed": 0
+  },
+  "results": [
+    {
+      "kind": "flow",
+      "name": "見積自動化_ExcelToAgent",
+      "id": "d566d7f4-5140-f111-bec6-000d3a5c5bc6",
+      "type": 29,
+      "status": "already"
+    },
+    {
+      "kind": "connectionreference",
+      "name": "connref_excel_quote",
+      "id": "a3e636e8-5840-f111-bec6-000d3a5c5903",
+      "type": 10152,
+      "status": "already"
+    },
+    {
+      "kind": "connectionreference",
+      "name": "connref_copilot_quote",
+      "id": "8bd480ee-5840-f111-bec6-000d3a5c5bc6",
+      "type": 10152,
+      "status": "already"
+    },
+    {
+      "kind": "connectionreference",
+      "name": "connref_sharepoint_quote",
+      "id": "1ae848e7-5840-f111-bec6-6045bd008463",
+      "type": 10152,
+      "status": "already"
+    },
+    {
+      "kind": "bot",
+      "name": "見積アシスタント",
+      "id": "fc954319-b13f-f111-bec6-6045bd008463",
+      "type": 10214,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "フォールバック",
+      "id": "5dedb4dd-cef6-4033-97f4-01e5253f73fa",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "会話の終了",
+      "id": "28f67563-5978-4ffc-be81-41b3ab4f369d",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "エラー発生時",
+      "id": "ce29eed8-7169-4bd0-a04e-5fa3d553f877",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "会話をリセットする",
+      "id": "bbd30b01-07ef-4553-981d-61523064b2a8",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "会話の強化",
+      "id": "8e873fdc-46a0-45ae-a519-62093aefffeb",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "価格表",
+      "id": "612df839-8690-489a-833f-63eac868345f",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "見積アシスタント",
+      "id": "14c5de54-6e32-4724-8a70-96ca049f7bff",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "サインイン ",
+      "id": "939c2c36-9745-46ae-9a33-97b69b40f190",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "複数のトピックが一致しました",
+      "id": "854f2a0f-4a6f-45b3-a763-a2d732827123",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "会話の開始",
+      "id": "fc953507-d1e2-4fe7-be04-a5a00f7c03b0",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "エスカレートする",
+      "id": "0a75285c-afee-44f7-95bc-a6343c4cf777",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "Work IQ User (Preview)",
+      "id": "d354feaa-c8f9-4853-abf8-cd6857622fb1",
+      "type": 10215,
+      "status": "already"
+    },
+    {
+      "kind": "botcomponent",
+      "name": "Work IQ Copilot (Preview)",
+      "id": "8e4b69fe-a5f5-4ec0-9b87-eb1341b3792f",
+      "type": 10215,
+      "status": "already"
+    }
+  ]
+}

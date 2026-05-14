@@ -1,0 +1,77 @@
+{
+  "timestamp": "2026-04-25T03:45:22.790369+00:00",
+  "dryRun": false,
+  "solutionName": "QuoteAutomation",
+  "flowName": "見積自動化_ExcelToAgent",
+  "mapping": [
+    {
+      "old": "geek_connref_sharepoint_quote",
+      "new": "connref_sharepoint_quote",
+      "display": "SharePoint Online (見積自動化)",
+      "connector": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+    },
+    {
+      "old": "geek_connref_excel_quote",
+      "new": "connref_excel_quote",
+      "display": "Excel Online (Business) (見積自動化)",
+      "connector": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+    },
+    {
+      "old": "geek_connref_copilot_quote",
+      "new": "connref_copilot_quote",
+      "display": "Microsoft Copilot Studio (見積自動化)",
+      "connector": "/providers/Microsoft.PowerApps/apis/shared_microsoftcopilotstudio"
+    }
+  ],
+  "connrefEnsure": [
+    {
+      "old": "geek_connref_sharepoint_quote",
+      "new": "connref_sharepoint_quote",
+      "oldId": "465a7335-b43f-f111-bec6-6045bd008463",
+      "newId": "1ae848e7-5840-f111-bec6-6045bd008463",
+      "status": "unchanged"
+    },
+    {
+      "old": "geek_connref_excel_quote",
+      "new": "connref_excel_quote",
+      "oldId": "27ea953b-b43f-f111-bec6-6045bd008463",
+      "newId": "a3e636e8-5840-f111-bec6-000d3a5c5903",
+      "status": "unchanged"
+    },
+    {
+      "old": "geek_connref_copilot_quote",
+      "new": "connref_copilot_quote",
+      "oldId": "2eea953b-b43f-f111-bec6-6045bd008463",
+      "newId": "8bd480ee-5840-f111-bec6-000d3a5c5bc6",
+      "status": "unchanged"
+    }
+  ],
+  "flowUpdates": [
+    {
+      "workflowId": "d566d7f4-5140-f111-bec6-000d3a5c5bc6",
+      "status": "unchanged"
+    },
+    {
+      "workflowId": "2a505faf-bf3f-f111-bec6-000d3a5c5bc6",
+      "status": "skip_orphan"
+    },
+    {
+      "workflowId": "fdb67a42-b43f-f111-bec6-6045bd008463",
+      "status": "skip_orphan"
+    }
+  ],
+  "oldConnrefCleanup": [
+    {
+      "old": "geek_connref_sharepoint_quote",
+      "status": "deleted"
+    },
+    {
+      "old": "geek_connref_excel_quote",
+      "status": "deleted"
+    },
+    {
+      "old": "geek_connref_copilot_quote",
+      "status": "deleted"
+    }
+  ]
+}

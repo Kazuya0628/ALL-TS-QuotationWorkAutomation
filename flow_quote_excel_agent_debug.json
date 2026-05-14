@@ -1,0 +1,445 @@
+{
+  "properties": {
+    "displayName": "見積自動化_ExcelToAgent",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_file_is_modified": {
+          "recurrence": {
+            "interval": 1,
+            "frequency": "Minute"
+          },
+          "type": "OpenApiConnection",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnChangedItems",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+            },
+            "parameters": {
+              "dataset": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+              "table": "ドキュメント",
+              "folderPath": "/見積自動化"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Delay_AutoSave_30s": {
+          "type": "Wait",
+          "inputs": {
+            "interval": {
+              "count": 30,
+              "unit": "Second"
+            }
+          }
+        },
+        "Run_script_ReadPendingRows": {
+          "type": "OpenApiConnection",
+          "runAfter": {
+            "Delay_AutoSave_30s": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_excelonlinebusiness",
+              "operationId": "RunScriptProd",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+            },
+            "parameters": {
+              "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+              "drive": "ドキュメント",
+              "file": "/見積自動化/見積依頼.xlsx",
+              "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCOEQARKLZJYJ5HZ3SCUZMYIDCQY",
+              "ScriptParameters": null
+            },
+            "authentication": "@parameters('$authentication')",
+            "retryPolicy": {
+              "type": "fixed",
+              "count": 3,
+              "interval": "PT30S"
+            }
+          }
+        },
+        "Parse_JSON_PendingRows": {
+          "type": "ParseJson",
+          "runAfter": {
+            "Run_script_ReadPendingRows": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "content": "@outputs('Run_script_ReadPendingRows')?['body/result']",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rowIndex": {
+                    "type": "integer"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "customerName": {
+                    "type": "string"
+                  },
+                  "productName": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  },
+                  "desiredDeliveryDate": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rowIndex",
+                  "requestId"
+                ]
+              }
+            }
+          }
+        },
+        "Has_PendingRows": {
+          "type": "If",
+          "runAfter": {
+            "Parse_JSON_PendingRows": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "greater": [
+              "@length(body('Parse_JSON_PendingRows'))",
+              0
+            ]
+          },
+          "actions": {
+            "Apply_to_each_PendingRows": {
+              "type": "Foreach",
+              "foreach": "@body('Parse_JSON_PendingRows')",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "actions": {
+                "Process_Request": {
+                  "type": "Scope",
+                  "actions": {
+                    "Run_script_UpdateFlag_Processing": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "RunScriptProd",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+                          "drive": "ドキュメント",
+                          "file": "/見積自動化/見積依頼.xlsx",
+                          "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCLSNNN67SJMOZAKPIZ7FCPEGSPD",
+                          "ScriptParameters": {
+                            "rowIndex": "@items('Apply_to_each_PendingRows')?['rowIndex']",
+                            "newFlag": "処理中"
+                          }
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "fixed",
+                          "count": 3,
+                          "interval": "PT30S"
+                        }
+                      }
+                    },
+                    "Compose_Prompt_Object": {
+                      "type": "Compose",
+                      "runAfter": {
+                        "Run_script_UpdateFlag_Processing": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "requestId": "@items('Apply_to_each_PendingRows')?['requestId']",
+                        "customerName": "@items('Apply_to_each_PendingRows')?['customerName']",
+                        "productName": "@items('Apply_to_each_PendingRows')?['productName']",
+                        "quantity": "@items('Apply_to_each_PendingRows')?['quantity']",
+                        "desiredDeliveryDate": "@items('Apply_to_each_PendingRows')?['desiredDeliveryDate']",
+                        "notes": "@items('Apply_to_each_PendingRows')?['notes']"
+                      }
+                    },
+                    "Execute_Agent_and_wait": {
+                      "type": "OpenApiConnection",
+                      "runAfter": {
+                        "Compose_Prompt_Object": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_microsoftcopilotstudio",
+                          "operationId": "ExecuteCopilotAsyncV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_microsoftcopilotstudio"
+                        },
+                        "parameters": {
+                          "Copilot": "cr428_Quotation_Assistant",
+                          "message": "@string(outputs('Compose_Prompt_Object'))",
+                          "locale": "ja-JP",
+                          "environmentId": "1afcff2a-06a8-e726-9a1f-83a7c4f15e1c"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "limit": {
+                        "timeout": "PT5M"
+                      }
+                    },
+                    "Compose_LastResponse_JSON": {
+                      "type": "Compose",
+                      "runAfter": {
+                        "Execute_Agent_and_wait": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": "@substring(outputs('Execute_Agent_and_wait')?['body/lastResponse'],indexOf(outputs('Execute_Agent_and_wait')?['body/lastResponse'],'{'),sub(add(lastIndexOf(outputs('Execute_Agent_and_wait')?['body/lastResponse'],'}'),1),indexOf(outputs('Execute_Agent_and_wait')?['body/lastResponse'],'{')))"
+                    },
+                    "Parse_JSON_Agent": {
+                      "type": "ParseJson",
+                      "runAfter": {
+                        "Compose_LastResponse_JSON": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "content": "@outputs('Compose_LastResponse_JSON')",
+                        "schema": {
+                          "type": "object",
+                          "properties": {
+                            "unitPrice": {
+                              "type": "number"
+                            },
+                            "totalAmount": {
+                              "type": "number"
+                            },
+                            "deliveryDateResponse": {
+                              "type": "string"
+                            },
+                            "remarks": {
+                              "type": "string"
+                            },
+                            "quoteResponse": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "Run_script_WriteResultRow_Success": {
+                      "type": "OpenApiConnection",
+                      "runAfter": {
+                        "Parse_JSON_Agent": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "RunScriptProd",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+                          "drive": "ドキュメント",
+                          "file": "/見積自動化/見積依頼.xlsx",
+                          "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCMMOZHNGARLSNBIGYOYXFJIFXMA",
+                          "ScriptParameters": {
+                            "requestId": "@items('Apply_to_each_PendingRows')?['requestId']",
+                            "quoteResponse": "@body('Parse_JSON_Agent')?['quoteResponse']",
+                            "unitPrice": "@body('Parse_JSON_Agent')?['unitPrice']",
+                            "totalAmount": "@body('Parse_JSON_Agent')?['totalAmount']",
+                            "deliveryDateResponse": "@body('Parse_JSON_Agent')?['deliveryDateResponse']",
+                            "remarks": "@body('Parse_JSON_Agent')?['remarks']",
+                            "processedAt": "@utcNow()",
+                            "status": "成功"
+                          }
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "fixed",
+                          "count": 3,
+                          "interval": "PT30S"
+                        }
+                      }
+                    },
+                    "Run_script_UpdateFlag_Completed": {
+                      "type": "OpenApiConnection",
+                      "runAfter": {
+                        "Run_script_WriteResultRow_Success": [
+                          "Succeeded"
+                        ]
+                      },
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "RunScriptProd",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+                          "drive": "ドキュメント",
+                          "file": "/見積自動化/見積依頼.xlsx",
+                          "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCLSNNN67SJMOZAKPIZ7FCPEGSPD",
+                          "ScriptParameters": {
+                            "rowIndex": "@items('Apply_to_each_PendingRows')?['rowIndex']",
+                            "newFlag": "完了"
+                          }
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "fixed",
+                          "count": 3,
+                          "interval": "PT30S"
+                        }
+                      }
+                    }
+                  }
+                },
+                "Handle_Request_Error": {
+                  "type": "Scope",
+                  "runAfter": {
+                    "Process_Request": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  },
+                  "actions": {
+                    "Run_script_WriteResultRow_Error": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "RunScriptProd",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+                          "drive": "ドキュメント",
+                          "file": "/見積自動化/見積依頼.xlsx",
+                          "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCMMOZHNGARLSNBIGYOYXFJIFXMA",
+                          "ScriptParameters": {
+                            "requestId": "@items('Apply_to_each_PendingRows')?['requestId']",
+                            "quoteResponse": "エージェント処理エラー",
+                            "unitPrice": 0,
+                            "totalAmount": 0,
+                            "deliveryDateResponse": "",
+                            "remarks": "@string(result('Process_Request'))",
+                            "processedAt": "@utcNow()",
+                            "status": "エラー"
+                          }
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "fixed",
+                          "count": 3,
+                          "interval": "PT30S"
+                        }
+                      }
+                    },
+                    "Run_script_UpdateFlag_Error": {
+                      "type": "OpenApiConnection",
+                      "runAfter": {
+                        "Run_script_WriteResultRow_Error": [
+                          "Succeeded",
+                          "Failed"
+                        ]
+                      },
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "RunScriptProd",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "https://shigroup.sharepoint.com/sites/sc900067/Quotation-Work-Automation-System",
+                          "drive": "ドキュメント",
+                          "file": "/見積自動化/見積依頼.xlsx",
+                          "scriptId": "ms-officescript%3A%2F%2Fonedrive_business_itemlink%2F01MQWWMCLSNNN67SJMOZAKPIZ7FCPEGSPD",
+                          "ScriptParameters": {
+                            "rowIndex": "@items('Apply_to_each_PendingRows')?['rowIndex']",
+                            "newFlag": "エラー"
+                          }
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "fixed",
+                          "count": 3,
+                          "interval": "PT30S"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Terminate_NoPending": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Succeeded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "connectionName": "shared-sharepointonl-0691eada-ffd0-4025-8cf6-a80b7732b751",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+        "tier": "NotSpecified"
+      },
+      "shared_excelonlinebusiness": {
+        "connectionName": "shared-excelonlinebu-ca8308f7-40e3-4335-b3f5-a11e3aa6d1b4",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness",
+        "tier": "NotSpecified"
+      },
+      "shared_microsoftcopilotstudio": {
+        "connectionName": "a79ebd4ba11b4071bc178a5c30c90218",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_microsoftcopilotstudio",
+        "tier": "NotSpecified"
+      }
+    },
+    "state": "Started",
+    "environment": {
+      "name": "1afcff2a-06a8-e726-9a1f-83a7c4f15e1c"
+    }
+  }
+}
